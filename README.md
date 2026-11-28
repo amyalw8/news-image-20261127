@@ -18,6 +18,13 @@ bank from printing money, the Karachi collapse, Congo's Ebola outbreak
 passing 12,000 cases, a Thanksgiving storm cutting power to 900,000
 US homes, and Chinese stocks jumping the most in about two years.
 
+Version 3 redraws every scene as a recognisable illustration — the
+Beehive in Wellington, Kyiv's skyline under drone attack, the ECB
+tower in Frankfurt, a burning tanker in Hormuz — and reworks the
+world map strip with finer hand-drawn coastlines, so each place reads
+at a glance. The facts are unchanged from version 2; only the
+drawing got better.
+
 ## How it runs
 
 `main.py` (standard library only, no network) decodes the bundled
@@ -34,7 +41,7 @@ MAKEFUN_OUTPUT_DIR=out python3 main.py
 ## Files
 
 - `main.py` — the entry program, decodes and verifies the picture.
-- `entry.png.b64` — the front page as one base64 line (228,207 bytes
+- `entry.png.b64` — the front page as one base64 line (266,924 bytes
   once decoded, 1024 by 1024).
 - `entry.png` — the front page itself, for viewing.
 - `LICENSE` — MIT.
