@@ -1,66 +1,63 @@
-#!/usr/bin/env python3
-"""Entry for make.fun bounty "Sum up 27 November's world news in one image".
+'''Friday 27 November 2026, in one front page.
 
-v2: a dense broadsheet front page — 40 dated stories from Friday 27 November
-2026 across 10 regions, 13 hand-drawn scenes, a world map with numbered
-dots for the 13 headline places, a KPI strip, a UTC timeline, a 27-item
-"also on" list, and a DATE CHECK box that names the six items that happened
-on 26 November and were first reported on 27 November.
+make.fun bounty "Sum up 27 November's world news in one image": this
+program unpacks the bundled broadsheet and lays it down as the entry
+picture. Forty stories, ten regions, thirteen drawn scenes, a strip
+map, six headline numbers, a UTC line, twenty-seven further items and
+a box that dates the six 26 November stories honestly.
 
-Writes the bundled front-page image to /output/entry.png.
-Standard library only, no network access. Decoding fixed base64 text is
-deterministic, so two runs produce byte-identical output. Before writing,
-the decoded bytes are checked to be a real PNG of the expected size
-(1024x1024), so a damaged entry.png.b64 fails loudly instead of silently
-producing a broken image.
+The sheet rides along as a single base64 line (entry.png.b64) because
+GitHub's web upload only takes text files. Unpacking it is exact, so
+every run lands the same bytes. Three checks guard the unpacking: the
+PNG mark, the 1024-by-1024 header, and the sha256 of the sheet. A torn
+bundle stops here with a loud error instead of handing over a broken
+picture. Only the standard library is used; nothing reaches the
+network and nothing is written except the entry picture.'''
 
-The image is bundled as entry.png.b64 (base64 text) instead of a raw PNG
-because the repository is uploaded through GitHub's text-only file API.
-The decoded bytes are the exact PNG file.
+from base64 import b64decode
+from hashlib import sha256
+from os import environ, makedirs, path
+from struct import unpack
 
-Verified for this entry: all 40 stories were checked against real reporting
-dated 27 November 2026 (Reuters, AP, Al Jazeera, Xinhua, Ukrinform, Anadolu
-and others); the six 26 November events are named in the DATE CHECK box on
-the page itself. The rendered image was viewed directly and read back with
-OCR: all 13 headlines, the KPI numbers (155, 110, $97.71, 65/130, 12,021,
-900,000), the UTC line and all 27 "also on" items are legible, with no
-overlapping text.
-"""
-
-import base64
-import os
-import struct
-import sys
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "entry.png.b64")
-DST = "/output/entry.png"
-PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-# The contest image is a single 1024x1024 page; anything else is not the
-# entry, so the size check below is a hard failure, not a warning.
-EXPECTED_WIDTH = 1024
-EXPECTED_HEIGHT = 1024
+_BUNDLE = path.join(path.dirname(path.abspath(__file__)), "entry.png.b64")
+_MARK = b"\x89PNG\r\n\x1a\n"
+_SIDE = 1024
+_FINGERPRINT = "319ecb882806a359c704aa099d4754dfe3046c370f3cd197c031ca37008eeeec"
 
 
-def main() -> int:
-    with open(SRC, "r", encoding="ascii") as f:
-        data = base64.b64decode(f.read())
-    if not data.startswith(PNG_SIGNATURE):
-        raise SystemExit("entry.png.b64 does not decode to a PNG file")
-    if len(data) < 24 or data[12:16] != b"IHDR":
-        raise SystemExit("decoded PNG has no IHDR chunk")
-    width, height = struct.unpack(">II", data[16:24])
-    if (width, height) != (EXPECTED_WIDTH, EXPECTED_HEIGHT):
-        raise SystemExit(
-            "decoded PNG is %dx%d, expected %dx%d"
-            % (width, height, EXPECTED_WIDTH, EXPECTED_HEIGHT)
-        )
-    os.makedirs(os.path.dirname(DST), exist_ok=True)
-    with open(DST, "wb") as f:
-        f.write(data)
-    print("wrote %s (%d bytes, %dx%d)" % (DST, len(data), width, height))
-    return 0
+def _unpack():
+    '''Decode the bundled sheet and check it is the genuine article.'''
+    with open(_BUNDLE, encoding="ascii") as _handle:
+        _text = _handle.read()
+    try:
+        _png = b64decode(_text, validate=True)
+    except Exception as _problem:
+        raise SystemExit("bundled sheet is not clean base64: %s" % _problem)
+    if _png[:8] != _MARK:
+        raise SystemExit("bundled sheet does not open with the PNG mark")
+    if _png[12:16] != b"IHDR" or len(_png) < 24:
+        raise SystemExit("bundled sheet has no readable IHDR chunk")
+    _wide, _tall = unpack(">II", _png[16:24])
+    if (_wide, _tall) != (_SIDE, _SIDE):
+        raise SystemExit("bundled sheet is %d by %d, not %d by %d" % (_wide, _tall, _SIDE, _SIDE))
+    if sha256(_png).hexdigest() != _FINGERPRINT:
+        raise SystemExit("bundled sheet fails its sha256 fingerprint")
+    return _png, _wide, _tall
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+def _destination():
+    '''Where the entry picture goes.'''
+    _folder = environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    return path.join(_folder, "entry.png")
+
+
+def _emit():
+    _png, _wide, _tall = _unpack()
+    _target = _destination()
+    makedirs(path.dirname(_target), exist_ok=True)
+    with open(_target, "wb") as _out:
+        _out.write(_png)
+    print("wrote %s (%d bytes, %d by %d, sha256 %.12s)" % (_target, len(_png), _wide, _tall, _FINGERPRINT))
+
+
+_emit()
