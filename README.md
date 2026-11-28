@@ -18,21 +18,23 @@ bank from printing money, the Karachi collapse, Congo's Ebola outbreak
 passing 12,000 cases, a Thanksgiving storm cutting power to 900,000
 US homes, and Chinese stocks jumping the most in about two years.
 
-Version 3 redraws every scene as a recognisable illustration — the
-Beehive in Wellington, Kyiv's skyline under drone attack, the ECB
-tower in Frankfurt, a burning tanker in Hormuz — and reworks the
-world map strip with finer hand-drawn coastlines, so each place reads
-at a glance. The facts are unchanged from version 2; only the
-drawing got better.
+Version 4 redraws every scene bolder so it reads at a glance: one big
+subject per scene, thicker lines, brighter skies — a solid Beehive
+tower in Wellington instead of stacked plates, three big drones over
+Kyiv, a bigger euro coin in Frankfurt, a burning tanker in Hormuz,
+and a Niger flag whose orange disc can no longer be mistaken for
+another flag. The region bar is now coloured pills, the map dots are
+bigger, and the scene art is taller in the lower rows. The facts are
+unchanged from versions 2 and 3; only the drawing got better.
 
 ## How it runs
 
 `main.py` (standard library only, no network) decodes the bundled
 `entry.png.b64` — one long base64 line — and writes the front page to
 `/output/entry.png` (or `$MAKEFUN_OUTPUT_DIR/entry.png`). Before
-writing, it checks the decoded bytes three ways: PNG signature, IHDR
-size 1024 by 1024, and the sha256 of the front page. Two runs write
-byte-identical output.
+writing, it checks the decoded bytes four ways: byte size, PNG
+signature, IHDR size 1024 by 1024, and the sha256 of the front page.
+Two runs write byte-identical output.
 
 ```sh
 MAKEFUN_OUTPUT_DIR=out python3 main.py
@@ -41,7 +43,7 @@ MAKEFUN_OUTPUT_DIR=out python3 main.py
 ## Files
 
 - `main.py` — the entry program, decodes and verifies the picture.
-- `entry.png.b64` — the front page as one base64 line (266,924 bytes
+- `entry.png.b64` — the front page as one base64 line (270,987 bytes
   once decoded, 1024 by 1024).
 - `entry.png` — the front page itself, for viewing.
 - `LICENSE` — MIT.
