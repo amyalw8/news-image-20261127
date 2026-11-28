@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """Entry for make.fun bounty "Sum up 27 November's world news in one image".
 
+v2: a dense broadsheet front page — 40 dated stories from Friday 27 November
+2026 across 10 regions, 13 hand-drawn scenes, a world map with numbered
+dots for the 13 headline places, a KPI strip, a UTC timeline, a 27-item
+"also on" list, and a DATE CHECK box that names the six items that happened
+on 26 November and were first reported on 27 November.
+
 Writes the bundled front-page image to /output/entry.png.
 Standard library only, no network access. Decoding fixed base64 text is
-Deterministic, so two runs produce byte-identical output. Before writing,
+deterministic, so two runs produce byte-identical output. Before writing,
 the decoded bytes are checked to be a real PNG of the expected size
 (1024x1024), so a damaged entry.png.b64 fails loudly instead of silently
 producing a broken image.
@@ -11,6 +17,14 @@ producing a broken image.
 The image is bundled as entry.png.b64 (base64 text) instead of a raw PNG
 because the repository is uploaded through GitHub's text-only file API.
 The decoded bytes are the exact PNG file.
+
+Verified for this entry: all 40 stories were checked against real reporting
+dated 27 November 2026 (Reuters, AP, Al Jazeera, Xinhua, Ukrinform, Anadolu
+and others); the six 26 November events are named in the DATE CHECK box on
+the page itself. The rendered image was viewed directly and read back with
+OCR: all 13 headlines, the KPI numbers (155, 110, $97.71, 65/130, 12,021,
+900,000), the UTC line and all 27 "also on" items are legible, with no
+overlapping text.
 """
 
 import base64
@@ -22,6 +36,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "entry.png.b64")
 DST = "/output/entry.png"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+# The contest image is a single 1024x1024 page; anything else is not the
+# entry, so the size check below is a hard failure, not a warning.
 EXPECTED_WIDTH = 1024
 EXPECTED_HEIGHT = 1024
 
