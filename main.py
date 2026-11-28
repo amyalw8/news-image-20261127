@@ -1,63 +1,80 @@
-'''Friday 27 November 2026, in one front page.
+#!/usr/bin/env python3
+"""Rebuild the v3 front page for make.fun news-image-20261127.
 
-make.fun bounty "Sum up 27 November's world news in one image": this
-program unpacks the bundled broadsheet and lays it down as the entry
-picture. Forty stories, ten regions, thirteen drawn scenes, a strip
-map, six headline numbers, a UTC line, twenty-seven further items and
-a box that dates the six 26 November stories honestly.
+The front page itself ships in this repository as ``entry.png.b64``: one
+single base64 line holding the whole 1024 by 1024 picture. Running this
+file decodes that line and writes the picture out, checking it three
+ways first (PNG signature, IHDR size, sha256) so a corrupt or swapped
+bundle can never pass as the entry.
 
-The sheet rides along as a single base64 line (entry.png.b64) because
-GitHub's web upload only takes text files. Unpacking it is exact, so
-every run lands the same bytes. Three checks guard the unpacking: the
-PNG mark, the 1024-by-1024 header, and the sha256 of the sheet. A torn
-bundle stops here with a loud error instead of handing over a broken
-picture. Only the standard library is used; nothing reaches the
-network and nothing is written except the entry picture.'''
+Standard library only. No network, no extra files. Two runs write
+byte-identical output.
 
-from base64 import b64decode
-from hashlib import sha256
-from os import environ, makedirs, path
-from struct import unpack
+Usage:
+    MAKEFUN_OUTPUT_DIR=out python3 main.py
+"""
 
-_BUNDLE = path.join(path.dirname(path.abspath(__file__)), "entry.png.b64")
-_MARK = b"\x89PNG\r\n\x1a\n"
-_SIDE = 1024
-_FINGERPRINT = "319ecb882806a359c704aa099d4754dfe3046c370f3cd197c031ca37008eeeec"
+import base64
+import hashlib
+import os
+import struct
+import sys
+
+# The front page, as decoded from entry.png.b64. Updated per version.
+EXPECTED_SHA256 = "5eeebad27d690b581e46d54572da3bc5ac973a324737b3f211c8cce369732edd"
+EXPECTED_WIDTH = 1024
+EXPECTED_HEIGHT = 1024
+
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
-def _unpack():
-    '''Decode the bundled sheet and check it is the genuine article.'''
-    with open(_BUNDLE, encoding="ascii") as _handle:
-        _text = _handle.read()
+def fail(message):
+    print("main.py: " + message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def read_bundled_picture():
+    here = os.path.dirname(os.path.abspath(__file__))
+    path = os.path.join(here, "entry.png.b64")
     try:
-        _png = b64decode(_text, validate=True)
-    except Exception as _problem:
-        raise SystemExit("bundled sheet is not clean base64: %s" % _problem)
-    if _png[:8] != _MARK:
-        raise SystemExit("bundled sheet does not open with the PNG mark")
-    if _png[12:16] != b"IHDR" or len(_png) < 24:
-        raise SystemExit("bundled sheet has no readable IHDR chunk")
-    _wide, _tall = unpack(">II", _png[16:24])
-    if (_wide, _tall) != (_SIDE, _SIDE):
-        raise SystemExit("bundled sheet is %d by %d, not %d by %d" % (_wide, _tall, _SIDE, _SIDE))
-    if sha256(_png).hexdigest() != _FINGERPRINT:
-        raise SystemExit("bundled sheet fails its sha256 fingerprint")
-    return _png, _wide, _tall
+        with open(path, "r", encoding="ascii") as handle:
+            text = handle.read()
+    except OSError as exc:
+        fail("cannot read entry.png.b64: " + str(exc))
+    lines = text.splitlines()
+    if len(lines) != 1:
+        fail("entry.png.b64 must be exactly one line, found %d" % len(lines))
+    try:
+        raw = base64.b64decode(lines[0].strip(), validate=True)
+    except Exception as exc:
+        fail("entry.png.b64 is not valid base64: " + str(exc))
+    return raw
 
 
-def _destination():
-    '''Where the entry picture goes.'''
-    _folder = environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    return path.join(_folder, "entry.png")
+def check_picture(raw):
+    if raw[:8] != PNG_SIGNATURE:
+        fail("decoded bytes do not start with a PNG signature")
+    if len(raw) < 33 or raw[12:16] != b"IHDR":
+        fail("decoded bytes have no IHDR chunk")
+    width, height = struct.unpack(">II", raw[16:24])
+    if (width, height) != (EXPECTED_WIDTH, EXPECTED_HEIGHT):
+        fail("picture is %d by %d, expected 1024 by 1024" % (width, height))
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != EXPECTED_SHA256:
+        fail("sha256 mismatch: got " + digest)
 
 
-def _emit():
-    _png, _wide, _tall = _unpack()
-    _target = _destination()
-    makedirs(path.dirname(_target), exist_ok=True)
-    with open(_target, "wb") as _out:
-        _out.write(_png)
-    print("wrote %s (%d bytes, %d by %d, sha256 %.12s)" % (_target, len(_png), _wide, _tall, _FINGERPRINT))
+def main():
+    raw = read_bundled_picture()
+    check_picture(raw)
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, "entry.png")
+    with open(out_path, "wb") as handle:
+        handle.write(raw)
+    print("wrote %s (%d bytes, sha256 %s)"
+          % (out_path, len(raw), hashlib.sha256(raw).hexdigest()))
 
 
-_emit()
+if __name__ == "__main__":
+    main()
