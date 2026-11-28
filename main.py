@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild the v3 front page for make.fun news-image-20261127.
+"""Rebuild the v4 front page for make.fun news-image-20261127.
 
 The front page itself ships in this repository as ``entry.png.b64``: one
 single base64 line holding the whole 1024 by 1024 picture. Running this
@@ -21,7 +21,8 @@ import struct
 import sys
 
 # The front page, as decoded from entry.png.b64. Updated per version.
-EXPECTED_SHA256 = "5eeebad27d690b581e46d54572da3bc5ac973a324737b3f211c8cce369732edd"
+EXPECTED_SHA256 = "10e3caa4fcc1e9b40b906f108cc843acf9e99ed002c3ed95bc2e0654092f13c2"
+EXPECTED_BYTES = 270987
 EXPECTED_WIDTH = 1024
 EXPECTED_HEIGHT = 1024
 
@@ -52,6 +53,9 @@ def read_bundled_picture():
 
 
 def check_picture(raw):
+    if len(raw) != EXPECTED_BYTES:
+        fail("decoded picture is %d bytes, expected %d"
+             % (len(raw), EXPECTED_BYTES))
     if raw[:8] != PNG_SIGNATURE:
         fail("decoded bytes do not start with a PNG signature")
     if len(raw) < 33 or raw[12:16] != b"IHDR":
